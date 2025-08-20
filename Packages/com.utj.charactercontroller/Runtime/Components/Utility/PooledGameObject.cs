@@ -81,6 +81,7 @@ namespace Unity.TinyCharacterController.Utility
                 if (_initializedInstanceId )
                     return _instanceId;
                 
+                // ゲームオブジェクトのインスタンスIDを使うから同じ種類のゲームオブジェクト(例えばスライム2匹)があってそれぞれにこのコンポーネントがアタッチされていてもそれは違う"プール"オブジェクトという扱いになる
                 _instanceId = gameObject.GetInstanceID();
                 _initializedInstanceId = true;
                 return _instanceId;

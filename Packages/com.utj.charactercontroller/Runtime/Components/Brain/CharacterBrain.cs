@@ -56,7 +56,7 @@ namespace Unity.TinyCharacterController.Brain
         /// <param name="x">lock x axis</param>
         /// <param name="y">lock y axis</param>
         /// <param name="z">lock z axis</param>
-        public void SetFreezeAxis(bool x, bool y, bool z)
+        public void SetFreezeAxis(bool x, bool y, bool z) // trueだと値が0になるからフリーズ軸方向に運動を固定じゃなくて逆に"その方向に対して動けなくなる"ことに注意
         {
             _lockAxis.x = x ? 0 : 1;
             _lockAxis.y = y ? 0 : 1;
@@ -183,16 +183,16 @@ namespace Unity.TinyCharacterController.Brain
         /// <param name="deltaTime">Delta time.</param>
         protected override void ApplyPosition(in Vector3 total, float deltaTime)
         {
-            var totalVelocity = Vector3.Scale(_lockAxis, total);
-
+            var totalVelocity = Vector3.Scale(_lockAxis, total); // 成分をフィルタ(実質的には射影だけど正確な射影とは大きさが変わってくるので注意)
             
-            var velocity = totalVelocity * deltaTime;
+            var velocity = totalVelocity * deltaTime; // これ変位のことだけどこれみたいにたまにvelocityって呼んでる人いるのなんでだろ
 
             // If GroundCheck is present, correct the position to fit the ground.
             if (_hasGroundCheck && _groundCheck.IsFirmlyOnGround && totalVelocity.y <= 0)
             {
                 var distance = _groundCheck.DistanceFromGround;
-                velocity -= new Vector3(0, distance, 0);
+                velocity -= new Vector3(0, distance, 0); // めり込みを回避(ジャンプとか浮遊？があるから最後の条件が必要)
+                // これも下のLimitAxisと同じで接地範囲内ではControlなどで速度の値をよしなにしてくれてるかもしれないけどここが位置に適用させる最終場所だから強制的にキャンセルさせてるはず
             }
             
             // If CharacterController is enabled, move within the context of CharacterController.
@@ -203,7 +203,8 @@ namespace Unity.TinyCharacterController.Brain
                 CachedTransform.position += velocity;
 
             CachedTransform.position = BrainUtility.LimitAxis(
-                Position, CachedTransform.position, _freezeAxis);
+                Position, CachedTransform.position, _freezeAxis); // 基本的に上の動かし方をする限り軸は固定されると思うけど計算誤差？とかで万一ずれてもキャッシュした位置(正確には成分)に強制的に戻してるっぽい
+            // 位置のキャッシュは軽く見た感じワープ時には行われてるけど他の箇所でもやってるかは未確認
         }
         
 

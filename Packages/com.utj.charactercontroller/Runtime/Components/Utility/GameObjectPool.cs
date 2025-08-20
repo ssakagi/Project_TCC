@@ -63,7 +63,7 @@ namespace Unity.TinyCharacterController.Utility
         /// This list is used to destroy unused objects with methods like <see cref="DestroyAllInstance"/> and <see cref="DestroyUnusedObjects"/>.
         /// NOTE: Use the component, not the interface, to know that the component has been destroyed from GameObject deletion.
         /// </summary>
-        private readonly List<PooledGameObject> _createdObjects = new();
+        private readonly List<PooledGameObject> _createdObjects = new(); // 上の説明おかしい？unused用じゃなくて使用状況に関わらず強制的に全て廃棄 or 未使用化するためでは？
 
         /// <summary>
         /// Stores instances that were created with <see cref="Get(TinyCharacterController.Utility.PooledGameObject)"/> and subsequently released with <see cref="Release(TinyCharacterController.Interfaces.Components.IPooledObject)"/>.
@@ -82,7 +82,7 @@ namespace Unity.TinyCharacterController.Utility
         {
             if (GameObjectPoolManager.Register(this) == false)
             {
-                Debug.LogError($"{_prefab.name} already registered prefab.", gameObject);
+                Debug.LogError($"{_prefab.name} already registered prefab.", gameObject); // 同じプールオブジェクトを担当するプールが同じシーンに2つ以上あっても有効化されるのは1つだけ
                 enabled = false;
                 return;
             }
@@ -180,7 +180,7 @@ namespace Unity.TinyCharacterController.Utility
         /// </summary>
         /// <param name="prefab">Prefab to duplicate</param>
         /// <returns>Available instance</returns>
-        public static GameObject Get(PooledGameObject prefab)
+        public static GameObject Get(PooledGameObject prefab) // 静的メソッドとしてはマネージャー経由で実体を呼ぶ
         {
             var pool = GameObjectPoolManager.GetPool(prefab);
             return pool.Get().GameObject;
@@ -271,7 +271,7 @@ namespace Unity.TinyCharacterController.Utility
         /// <param name="obj">The object to release</param>
         public static void Release(IPooledObject obj)
         {
-            obj.Release();
+            obj.Release(); // 静的メソッドとして渡されたオブジェクトのReleaseを呼ぶ(結局owner=プールの実体のReleaseが呼ばれる)
         }
 
         /// <summary>
@@ -280,7 +280,7 @@ namespace Unity.TinyCharacterController.Utility
         public void DestroyUnusedObjects()
         {
             while (_free.TryPop(out var instance)) Destroy(instance.gameObject);
-            _free.Clear();
+            _free.Clear(); // これ冗長では？
         }
 
         /// <summary>
@@ -353,7 +353,7 @@ namespace Unity.TinyCharacterController.Utility
                 ((IPooledObject)CreateInstance()).OnGet();
 
             foreach (var pooledObject in _createdObjects)
-                Release(pooledObject);
+                Release(pooledObject); // 前もって必要数作成した際にGetの挙動をさせてからReleaseしている(たぶんIsUsedを初期化するため？設計がおかしい気が...)
         }
 
         /// <summary>
@@ -413,7 +413,7 @@ namespace Unity.TinyCharacterController.Utility
         /// Retrieves a new instance from the pooled instances.
         /// </summary>
         /// <returns>New instance</returns>
-        private PooledGameObject GetPooledObjectOrNewInstance()
+        private PooledGameObject GetPooledObjectOrNewInstance() // ここが典型的なオブジェクトプールの実装(ロジック)部分
         {
             // If there are free objects, retrieve from there.
             if (_free.TryPop(out var instance) == false)
@@ -424,7 +424,7 @@ namespace Unity.TinyCharacterController.Utility
 #if UNITY_EDITOR
             instance.gameObject.hideFlags = HideFlags.None;     
 #endif            
-            return instance;
+            return instance; // Getの挙動などはこのメソッドを使う(呼び出す)側で指定する
         }
 
         /// <summary>

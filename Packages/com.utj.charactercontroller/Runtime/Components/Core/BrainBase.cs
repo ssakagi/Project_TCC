@@ -38,7 +38,7 @@ namespace Unity.TinyCharacterController.Core
         /// </summary>
         /// <param name="position">New position.</param>
         /// <param name="direction">New rotation. If Vector3.zero, maintain current orientation.</param>
-        public void Warp(Vector3 position, Vector3 direction)
+        public void Warp(Vector3 position, Vector3 direction) // これらのWarpの各種オーバーロードとMove関数は外から強制的にワープを実行させるためのAPIを提供してる
         {
             // If Direction is vector3.zero, maintain current orientation
             var rotation = direction != Vector3.zero 
@@ -133,7 +133,7 @@ namespace Unity.TinyCharacterController.Core
         /// <summary>
         /// Local vector for the direction the character is facing
         /// </summary>
-        public Vector3 LocalVelocity => Quaternion.Inverse(CachedTransform.rotation) * ControlVelocity;
+        public Vector3 LocalVelocity => Quaternion.Inverse(CachedTransform.rotation) * ControlVelocity; // キャラクターの1人称視点(ローカル座標系)の速度
 
         /// <summary>
         /// Movement vector of the character in world space.
@@ -170,21 +170,22 @@ namespace Unity.TinyCharacterController.Core
             var deltaTime = Time.deltaTime;
 
             // Update coordinates
-            _updateComponentManager.Process(deltaTime);
+            _updateComponentManager.Process(deltaTime); // 本質的な更新処理(速度のロジック計算などもここ)
 
             // update highestPriority
-            _moveManager.UpdateHighestMoveControl(deltaTime);
+            _moveManager.UpdateHighestMoveControl(deltaTime); // 最大優先度の変更の確認と優先度が最大である(つまり有効な)コンポーネントであるときだけ行いたい更新処理
             _turnManager.UpdateHighestTurnControl(deltaTime);
 
             // update velocity and angle.
             _effectManager.CalculateVelocity();
-            _moveManager.CalculateVelocity();
-            _turnManager.CalculateAngle(deltaTime);
+            _moveManager.CalculateVelocity(); // これはこのフレームで実際に使うIMove(運動用コンポーネント)(の速度ベクトル)を選んでるだけ
+            _turnManager.CalculateAngle(deltaTime); // こっちは多少のロジックがあって実際の姿勢がここで計算される
 
             TotalVelocity = _moveManager.Velocity + _effectManager.Velocity;
 
             // Update the position.
-            if (_warpManager.WarpedPosition)
+            if (_warpManager.WarpedPosition) // リスポーンとかでWarpやMove関数が呼び出されたフレームはワープ処理が優先されるけどこの場合も各コンポーネントはちゃんと計算されてる
+            // これらの情報をどう使うかは継承先のBrain次第(だから仮想メソッド)だけどワープ以外ではControlやEffectで"速度"が計算される形になってる(ワープだけが位置を直接取り扱う...と言ってもロジックはほぼない)
             {
                 if( _warpManager.IsMove)
                     MovePosition(_warpManager.Position);

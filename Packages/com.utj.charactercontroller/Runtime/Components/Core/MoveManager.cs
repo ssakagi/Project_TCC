@@ -30,7 +30,9 @@ namespace Unity.TinyCharacterController.Core
         {
             using var _ = new ProfilerScope("Update Highest MoveControl");
 
-            HasHighestPriority = _moves.GetHighestPriority(out var highestMove);
+            HasHighestPriority = _moves.GetHighestPriority(out var highestMove); // IMoveがIPriorityを実装してて優先度を持つから基本的にはこの拡張メソッドの返り値は空じゃないならfalseにはならないんだけど
+            // ただPriorityが0のIMoveは無効なコンポーネントと見なされる節があって(IUpdateを実装してれば内部計算はされる)リストのIMoveのPriorityが全部0になった場合は運動機能が停止しちゃう(だからこのフラグの正確な意味は
+            // 「"1以上の"(最大)優先度を持つか？」)
             var isChangeHighestPriorityComponent = CurrentMove != highestMove;
             
             // Action when a component with the highest priority changes
@@ -54,7 +56,8 @@ namespace Unity.TinyCharacterController.Core
 
         private void HandleAcquireHighestPriority(IMove highestMove)
         {
-            var moveLifeCycle = highestMove as IPriorityLifecycle<IMove>;
+            var moveLifeCycle = highestMove as IPriorityLifecycle<IMove>; // IMoveはIPriorityLifecycleを実装していないからasを使う(C#のasは型アサーションじゃなくて可能ならキャスト不可能ならnullを返す演算子)
+            // 運動用コンポーネントには優先度を持つことは強制しているが優先度に関する振る舞い(ロジック)を持つかはオプショナルでいい(そういう事情でIPriorityとIPriorityLifecycleが分かれてるんだと思う)
             moveLifeCycle?.OnAcquireHighestPriority();
             _moveLifeCycle = moveLifeCycle;
         }

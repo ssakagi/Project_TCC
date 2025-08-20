@@ -40,7 +40,7 @@ namespace Unity.TinyCharacterController.Effect
         /// <summary>
         ///     Reflectance strength of the character. 1 for full reflection, 0 to stop upon collision.
         /// </summary>
-        [SerializeField] [Range(0, 1)] private float _bounce = 0f;
+        [SerializeField] [Range(0, 1)] private float _bounce = 0f; // 障害物とぶつかる場合の跳ね返り方の指定
 
         /// <summary>
         ///     Callbacks when hit other collider.
@@ -131,8 +131,11 @@ namespace Unity.TinyCharacterController.Effect
                 }
 
                 // Decelerate the character's vector. The deceleration rate switches between ground and air.
-                var value = _groundCheck.IsOnGround ? _friction : _drag;
-                _velocity -= _velocity * (deltaTime * value);
+                var value = _groundCheck.IsOnGround ? _friction : _drag; // 空中で外力を受ける場合も想定されてる(ダッシュはやめた方がいい気もするけど...)
+                _velocity -= _velocity * (deltaTime * value); // 抵抗を受け減速(抵抗値がそのまま加速度になってる)
+                // EffectにはPriorityの概念はないので重力などと併存可能かつIMoveにも影響しない
+                // (例えばダッシュなどAddForceしてしばらくMoveControlが効いていないように見えるのは単純に効果が相殺してるからでこのEffectが減速してくると制御が見えるようになる)
+                // (むしろTurnには全く影響しないので旋回などのアクションが映える)
             }
             else
             {
@@ -171,7 +174,7 @@ namespace Unity.TinyCharacterController.Effect
         /// <param name="value">Power</param>
         public void AddForce(Vector3 value)
         {
-            _velocity += value / _settings.Mass;
+            _velocity += value / _settings.Mass; // Forceというか直接速度に加算してるけど撃力を想定してるから割と正しい
         }
 
         /// <summary>
@@ -191,7 +194,7 @@ namespace Unity.TinyCharacterController.Effect
         private void GetBottomHeadPosition(out Vector3 headPoint, out Vector3 bottomPoint)
         {
             // Get the current position of the capsule.
-            var point = _transform.Position;
+            var point = _transform.Position; // 足元？
 
             // Get the height of the capsule.
             var height = _settings.Height;
@@ -200,7 +203,7 @@ namespace Unity.TinyCharacterController.Effect
             var radius = _settings.Radius;
 
             // Calculate the coordinates of the bottom of the capsule.
-            bottomPoint = point + new Vector3(0, radius, 0);
+            bottomPoint = point + new Vector3(0, radius, 0); // 身長より上下に半径分短いカプセル
 
             // Calculate the coordinates of the top of the capsule.
             headPoint = point + new Vector3(0, height - radius, 0);
@@ -218,7 +221,7 @@ namespace Unity.TinyCharacterController.Effect
             GetBottomHeadPosition(out var bottom, out var top);
 
             // Calculate the distance: Character's radius + 1 frame of movement.
-            var distance = _settings.Radius * 0.5f + _velocity.magnitude * deltaTime;
+            var distance = _settings.Radius * 0.5f + _velocity.magnitude * deltaTime; // 実際には直後に減速計算してるから余裕を持って判定してるっぽい？
 
             // Create an array for collision detection.
             var hits = ArrayPool<RaycastHit>.New(HitCapacity);
@@ -243,7 +246,9 @@ namespace Unity.TinyCharacterController.Effect
                 var ray = new Ray(hit.point - normal * 0.1f, normal);
 
                 // Perform a raycast to find the closest hit point on the collider.
-                var result = hit.collider.Raycast(ray, out closestHit, 1);
+                var result = hit.collider.Raycast(ray, out closestHit, 1); // 一見するとこの処理ではカプセルキャストのヒットオブジェクトに再ヒットするだけに思われるがカプセルキャストの結果は
+                                                                           // ヒットコライダーの形状を正確に反映していない(hit.pointがヒットコライダーの表面になかったりhit.normalがヒットコライダーの法線に
+                                                                           // 一致しない)可能性がありhit.colliderに対して再度このレイを飛ばすことでカプセルキャストによる不正なヒットを補正している
 
                 return result;
             }

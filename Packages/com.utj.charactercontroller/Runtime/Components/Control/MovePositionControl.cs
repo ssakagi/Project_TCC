@@ -251,7 +251,8 @@ namespace Unity.TinyCharacterController.Control
             // Determine if the character is moving based on the distance to the target.
             var isMoving = distanceToTarget - deltaTime * Speed > 0 ;
             
-            if (isMoving && IsArrived == false)
+            if (isMoving && IsArrived == false) // 例えば処理落ちでdeltaTimeが大きくなると到着処理が実行されてIsArrivedフラグが立ち
+                                                // 仮に次のフレームでisMovingがtrueになっても既に到着済みとみなされるから結果的により手前で止まる
                 CalculateMove(deltaTime, distanceToTarget, direction);
             else
                 CalculateArrive();
@@ -275,7 +276,7 @@ namespace Unity.TinyCharacterController.Control
 
             // When not moving on a circular path, consider only the offset position.
             if (_cycleAround == 0)
-                return offset + _targetPosition;
+                return offset + _targetPosition; // _brakeDistanceが指定されてると目的地手前その距離で止まる(ブレーキと言っているが制動距離ではない)
 
             // Consider both _brakeDistance and the direction of rotation.
             var cycleAround = Mathf.Clamp(_cycleAround, -1, 1);
@@ -312,7 +313,7 @@ namespace Unity.TinyCharacterController.Control
         private void CalculateMove(float deltaTime, float distanceToTarget, Vector3 direction)
         {
             // Limit the speed to ensure the character does not move beyond the specified distance.
-            _currentSpeed = distanceToTarget < Speed * deltaTime ? distanceToTarget / deltaTime : Speed;
+            _currentSpeed = distanceToTarget < Speed * deltaTime ? distanceToTarget / deltaTime : Speed; // isMovingの確認があるからこの条件満たされないはずだけど冗長性？
             _yawAngle = CalculateYawAngle(direction);
 
             

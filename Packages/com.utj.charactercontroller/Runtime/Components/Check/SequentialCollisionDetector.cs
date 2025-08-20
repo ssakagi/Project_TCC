@@ -150,7 +150,9 @@ namespace Unity.TinyCharacterController.Utility
                         // However, if nothing is set in _hitTags, it won't be skipped.
                         if (HitObjects.Contains(hitObject) ||
                             GameObjectUtility.ContainTag(hitObject, HitTags) == false)
-                            continue;
+                            continue; // ここでスキップされるからHitObjectsにキャッシュされていればHitObjectsInThisFrameには格納されない
+                                      // HitObjectsは(再)有効化時、HitObjectsInThisFrameは毎フレームクリアされるから直感的に1つのモーション全体でHitObjectsは今までヒットしたオブジェクトが格納され
+                                      // HitObjectsInThisFrameはオブジェクトがヒットした最初の一回だけ格納される挙動になると理解できる
 
                         // Register the collider.
                         HitObjects.Add(hitObject);
@@ -161,7 +163,7 @@ namespace Unity.TinyCharacterController.Utility
             }
         }
 
-        private int CalculateSphereCast(Collider[] hitColliders, Data data, int index, Vector3 position, Quaternion rotation)
+        private int CalculateSphereCast(Collider[] hitColliders, Data data, int index, Vector3 position, Quaternion rotation) // dataとindexに分けず最初からcolで渡した方がいいはず...
         {
             var col = data.Collisions[index];
 
@@ -186,17 +188,17 @@ namespace Unity.TinyCharacterController.Utility
         ///     Timing and range of detection.
         /// </summary>
         [Serializable]
-        private struct Data
+        private struct Data // これをアタッチしたオブジェクトが1つのモーション(アニメーション)に対応していてその動きを(当たり判定の文脈で)いくつかの"段階"に時空間的に分解する感じ(ギズモ選択で可視化されるようになってる)
         {
             /// <summary>
             ///     Range of detection.
             /// </summary>
-            [MinMax(0, 1)] public Vector2 Range;
+            [MinMax(0, 1)] public Vector2 Range; // アニメーションのどのタイミングの間がこの"段階"に当たるのか
 
             /// <summary>
             ///     Collision data for collision detection.
             /// </summary>
-            [NonReorderable] public CollisionData[] Collisions;
+            [NonReorderable] public CollisionData[] Collisions; // この"段階"の当たり判定の範囲を指定(配列だからさらに細かいサブ判定みたいなものを持てるようになってるけどこの利点はイマイチわからない...)
 
             /// <summary>
             ///     Check if within the detection range.
@@ -244,7 +246,7 @@ namespace Unity.TinyCharacterController.Utility
             private const int Capacity = 50;
 
             // Array to store detection results
-            private readonly Collider[] _results = new Collider[Capacity];
+            private readonly Collider[] _results = new Collider[Capacity]; // キャッシュというより単に使い回しのバッファ
 
             private void OnDestroy()
             {

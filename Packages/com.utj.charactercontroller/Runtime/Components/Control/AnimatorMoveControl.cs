@@ -139,12 +139,12 @@ namespace Unity.TinyCharacterController.Control
             var angle = _transform.rotation * _rootMotionReceiver.Rotation;
             _turn = angle.eulerAngles.y;
 
-            _isWorkComponent = true;
+            _isWorkComponent = true; // これ冗長？
         }
 
         private bool IsInProgress(in AnimatorStateInfo current, out AnimatorMoveBehaviour result)
         {
-            var currentHash = current.fullPathHash;
+            var currentHash = current.fullPathHash; // ステートにはハッシュでアクセスできてそれを識別子として使ってるっぽい
             if( _behaviours.ContainsKey(currentHash) == false)
                 CacheBehaviour(currentHash);
 
@@ -171,7 +171,7 @@ namespace Unity.TinyCharacterController.Control
             if (_isFixedPosition)
             {
                 // Update the position through Warp.
-                _warp.Move(_transform.position + _velocity * deltaTime);
+                _warp.Move(_transform.position + _velocity * deltaTime); // BrainでWarp(系メソッド)を要請するとそれが優先される(なおBrain自身がIWarpを実装)
             }
         }
         
@@ -180,7 +180,7 @@ namespace Unity.TinyCharacterController.Control
             var behaviours = new List<AnimatorMoveBehaviour>();
             foreach (var behaviour in _animator.GetBehaviours(hash, 0))
             {
-                if (behaviour is AnimatorMoveBehaviour moveBehaviour)
+                if (behaviour is AnimatorMoveBehaviour moveBehaviour) // ステートに付与されたBehaviour達のうちAnimatorMoveBehaviourだけを取り出している(他にもTCCの独自クラス等が付与されている場合がある)
                     behaviours.Add(moveBehaviour);
             }
             _behaviours.Add(hash, behaviours);

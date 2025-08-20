@@ -92,7 +92,7 @@ namespace Unity.TinyCharacterController.Check
         /// </summary>
         private const int Capacity = 100;
         
-        private static readonly Collider[] Results = new Collider[Capacity];
+        private static readonly Collider[] Results = new Collider[Capacity]; // インスタンス間で使い回すためのstaticだと思うけど単に使い回す用途なら無関係なシーンでもメモリに残るstaticはやめた方がいいはず...
         private CharacterSettings _settings;
 
         private void Reset()
@@ -199,15 +199,17 @@ namespace Unity.TinyCharacterController.Check
 
                 // Skip processing if the detected object is one's own collider or not in the tag list.
                 if (_settings.IsOwnCollider(col) ||
-                    GameObjectUtility.ContainTag(col.gameObject, _targetTagList) == false)
+                    GameObjectUtility.ContainTag(col.gameObject, _targetTagList) == false) // _targetTagListが空ならContainTagは必ずtrueになる仕様
                     continue;
 
                 // Detect the position of the closest edge within the sight.
-                var closestPoint = col.ClosestPointOnBounds(headPosition);
+                var closestPoint = col.ClosestPointOnBounds(headPosition); // 最近接点が視界にかかるとは限らない？例えば視野が異常に狭くてコライダーが回り込むように接近していた場合
+                                                                           // コライダーの一部が視界に触れていても判定としては検出しない結果になるはず
+                                                                           // (だからこのコンポーネントは対象の一部が視界に入るかどうかという仕様の了解ではない)
                 var deltaPosition = closestPoint - headPosition;
                 
                 // Skip processing if the target is outside the sight.
-                if (Vector3.Angle(forward, deltaPosition) > Angle * 0.5f)
+                if (Vector3.Angle(forward, deltaPosition) > Angle * 0.5f) // Angleは視野だから正面ベクトルから測るなら半分の値にする
                     continue;
 
                 // Skip processing if RaycastCheck is enabled and the target is obstructed by an obstacle.
@@ -217,7 +219,8 @@ namespace Unity.TinyCharacterController.Check
 
                 // Add the object to the list of objects within the sight.
                 if( InsightTargets.Contains(col.gameObject) == false)
-                    InsightTargets.Add(col.gameObject);
+                    InsightTargets.Add(col.gameObject); // 二重カウントの防止？そもそもコライダーが二重検出されない限り起こらないはずだから
+                                                        // 冗長な気がするけど... <- 同じオブジェクトに複数コライダーがアタッチされてるパターン忘れてた..
             }
 
             // Notify if the sight state has changed.

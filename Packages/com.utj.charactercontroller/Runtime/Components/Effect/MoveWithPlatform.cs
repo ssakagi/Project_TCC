@@ -90,27 +90,33 @@ namespace Unity.TinyCharacterController.Effect
         {
             UpdateState();
 
-            OnPlatform = _groundCheck.IsFirmlyOnGround && _movePlatform != null ;
+            OnPlatform = _groundCheck.IsFirmlyOnGround && _movePlatform != null ; // (GroundCheckだと)プラットフォーム自体は曖昧な接地でセットされるが
+                                                                                  // プラットフォームに乗ってるかどうかには厳密なチェックを使う
     
             // Update character position based on updated ground coordinates
             if (_platform.IsActive)
             {
                 _platform.UpdatePositionAndRotation(_transform.Position, _transform.Rotation);
         
-                _transform.Position += _platform.DeltaPosition;
+                _transform.Position += _platform.DeltaPosition; // 乗っている間は直接(キャッシュされた)トランスフォームに適用
                 _transform.Rotation *= _platform.DeltaRotation;
             }
     
             if ( _gravity.IsLeaved )
             {
-                _velocity = _platform.DeltaPosition.normalized * _speed ;
+                _velocity = _platform.DeltaPosition.normalized * _speed ; // 離れる瞬間は慣性を意識したいから速度に変換(トランスフォームだと即座に影響が0になる)
                 _platform.Inactive();
             }
     
             // Attenuates movement speed
             var dump = _groundCheck.IsFirmlyOnGround ? _friction : _drag;
-            _velocity = Vector3.MoveTowards(_velocity, Vector3.zero, dump);
-            _speed = Mathf.MoveTowards(_speed, _platform.DeltaPosition.magnitude / deltaTime, 0.1f);
+            _velocity = Vector3.MoveTowards(_velocity, Vector3.zero, dump); // 例えば瞬時に着地したような場合残った慣性成分(減衰は続けるが)とプラットフォームの運動量が加算されることになる
+            _speed = Mathf.MoveTowards(_speed, _platform.DeltaPosition.magnitude / deltaTime, 0.1f); // (上の状況で)前のプラットフォームの慣性を新しいプラットフォームの速度に
+                                                                                                     // 擦り合わせていく必要がある(上のは"慣性の減衰"、これは"新しい環境への順応"で離陸時のみ使われる値)
+                                                                                                     // (プラットフォーム以外にいるときは上と同じく普通に減衰していく)
+                                                                                                     
+                                                                                                     // ちなみにMoveTowardsはLerpのように成分量で調整するのではなく単に第三引数の刻みで近づけていく
+                                                                                                     // 摩擦や空気抵抗は生物体の有機的な加速と違って機械的に作用するからこれでいいはず
         }
 
         
@@ -199,24 +205,27 @@ namespace Unity.TinyCharacterController.Effect
             
             private void CalculateNewPointAndRotation()
             {    
-                var currentPoint = _activePlatform.TransformPoint(_localPoint);
+                var currentPoint = _activePlatform.TransformPoint(_localPoint); // プラットフォームが動いていると同じローカル位置でもプラットフォームのtransformから計算した世界座標は
+                                                                                // 前フレームからずれてくる(簡単のためプレイヤー入力がない場合をイメージすると良い)
                 var currentRotation = _activePlatform.rotation * _localRotation;
                 var inverseRotation = Quaternion.Inverse(_previousRotation);
     
                 DeltaPosition = currentPoint - _previousPoint;
 
-                var angel = Quaternion.Angle(currentRotation, inverseRotation);
+                var angel = Quaternion.Angle(currentRotation, inverseRotation); // これpreviousRotationじゃなくてinverseRotationなのは完全な間違いでは？例えばプレイヤー入力0で
+                                                                                // y軸周りにpreviousRotationが+90度,localRotationが0度である場合(これを北とする)にcurrenRotation-90度
+                                                                                // つまり南を向けば回転の変化が0になると言っている(意味不明)(しかも0近傍の挙動が不安定になりやすい)
                 DeltaRotation = Mathf.Approximately(angel, 0)
                     ? Quaternion.identity
-                    : currentRotation * Quaternion.Inverse(_previousRotation);
+                    : currentRotation * Quaternion.Inverse(_previousRotation); // これが回転にとっての"差"
             }
     
             private void UpdatePreviousPointAndRotation(in Vector3 position, Quaternion rotation)
             {
                 _previousPoint = position;
                 _previousRotation = rotation;
-                _localPoint = _activePlatform.InverseTransformPoint(_previousPoint);
-                _localRotation = Quaternion.Inverse(_activePlatform.rotation) * _previousRotation;
+                _localPoint = _activePlatform.InverseTransformPoint(_previousPoint); // プレイヤーの座標をプラットフォームから見た位置に変換
+                _localRotation = Quaternion.Inverse(_activePlatform.rotation) * _previousRotation; // プラットフォームから見たプレイヤーの向き
             }        
         }
     }

@@ -20,7 +20,8 @@ namespace Unity.TinyCharacterController.Modifier
 
         void OnAnimatorMove()
         {
-            Velocity = _animator.velocity;
+            Velocity = _animator.velocity; // アニメーションクリップ自体にルートモーションとしてこれらを取り出すための情報が埋め込まれている必要がある
+            // (つまりモーション製作者の仕事であってUnityが何か天才的なロジックで動きを推測しているわけではない)
             Rotation = _animator.deltaRotation;
         }
     }

@@ -39,7 +39,7 @@ namespace Unity.TinyCharacterController.UI
         /// <summary>
         ///     The offset at which the Indicator is displayed.
         /// </summary>
-        public Vector3 Offset;
+        public Vector3 Offset; // このオフセットってスクリーンじゃなくてワールド基準？使いにくい気が... <- 親子関係とRectTransformで調整できるかも？(未検証)
 
         /// <summary>
         ///     If true, the Indicator will adjust its position to stay within the screen boundaries.
@@ -160,7 +160,8 @@ namespace Unity.TinyCharacterController.UI
         private void OnEnable()
         {
             // If there is no target, immediately stop processing.
-            if (InitializeCheck() && _target == null)
+            if (InitializeCheck() && _target == null) // 動作チェックが不合格でも無効にならないけど条件合ってる？
+                                                      // 見えないだけで追跡はしたい(見えるようになればすぐ適用できるから)って感じ？(ターゲットがない場合はそもそも計算させたくないはず)
             {
                 enabled = false;
                 return;
@@ -233,7 +234,7 @@ namespace Unity.TinyCharacterController.UI
         /// </summary>
         /// <param name="iconAngle">The angle of the icon.</param>
         /// <param name="isTargetVisible">The UI is displayed outside the screen.</param>
-        public void OnUpdate(float iconAngle, bool isTargetVisible)
+        public void OnUpdate(float iconAngle, bool isTargetVisible) // 実際の位置や向きの計算ロジックはIndicatorSystemのバッチ処理の方で実装されてる
         {
             // Update properties.
             var isChangeVisible = IsTargetVisible != isTargetVisible;
@@ -241,7 +242,8 @@ namespace Unity.TinyCharacterController.UI
 
             // Apply transform.
             if (_offScreenIcon != null)
-                _offScreenIcon.localRotation = Quaternion.AngleAxis(iconAngle, Vector3.forward);;
+                _offScreenIcon.localRotation = Quaternion.AngleAxis(iconAngle, Vector3.forward); // 画面外の対象を指し示す意図だからオフスクリーンアイコンだけ回転する
+                                                                                                 // 吹き出しのようなオンスクリーンアイコンを使おうとしても(突然切り替わるし)相性が悪そう...
 
             // If the display status has changed, update the icon and trigger the event.
             if (isChangeVisible)
@@ -257,12 +259,12 @@ namespace Unity.TinyCharacterController.UI
         /// </summary>
         private void UpdateIconDisplay()
         {
-            if (_isLimitIconRange == false)
+            if (_isLimitIconRange == false) // 範囲を制限しなければスクリーン内/外という区別はなくなり1種類のアイコンが常にターゲットの位置に従在する
                 return;
 
             // Switch the icon.
             if (_onScreenIcon != null)
-                _onScreenIcon.gameObject.SetActive(IsTargetVisible);
+                _onScreenIcon.gameObject.SetActive(IsTargetVisible); // 追従するのはあくまでインジケーター(をアタッチしたオブジェクト)自身だからアイコン(や他の表示項目)を動かしたければ自身や子にする
             if (_offScreenIcon != null)
                 _offScreenIcon.gameObject.SetActive(!IsTargetVisible);
         }

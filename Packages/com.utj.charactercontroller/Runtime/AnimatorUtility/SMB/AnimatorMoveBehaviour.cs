@@ -51,9 +51,9 @@ namespace Unity.TinyCharacterController.Smb
 
         public bool IsInRange(AnimatorStateInfo info)
         {
-            var normalizedTime = info.loop ? info.normalizedTime % 1 : info.normalizedTime;
+            var normalizedTime = info.loop ? info.normalizedTime % 1 : info.normalizedTime; // normalizedTimeは1ループ分の正規化なのでループアニメーションでは1で割った余りにして0~1の波を表現
 
-            return _range.x < normalizedTime && _range.y > normalizedTime;
+            return _range.x < normalizedTime && _range.y > normalizedTime; // ステートのアニメーションの中でIMoveやITurnとして動きを取り出す範囲を限定
         }
     }
 }

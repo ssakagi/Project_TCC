@@ -99,9 +99,9 @@ namespace Unity.TinyCharacterController.Core
             
             if (HasHighestPriority)
             {
-                NextYawAngle = CalculateNewAngle(CurrentTurn, _transform.Rotation, deltaTime);
-                DeltaTurnAngle = Mathf.DeltaAngle(NextYawAngle, TargetYawAngle);
-                TargetYawAngle = CurrentTurn.YawAngle;
+                NextYawAngle = CalculateNewAngle(CurrentTurn, _transform.Rotation, deltaTime); // IMove系のControlは速度の更新ロジック(加速や減速)を独自に持っていたけど
+                DeltaTurnAngle = Mathf.DeltaAngle(NextYawAngle, TargetYawAngle); // ITurnは角度(角速度ではない！)をTurnManagerが一律で線形補完させる(だからITurnにはTurnSpeedが必要)
+                TargetYawAngle = CurrentTurn.YawAngle; // これは目標角度で運動方向が変わるとセットし直される(NextYawAngleは目標角度に近づけ中の値で実際に姿勢として使われる)
             }
             else
             {
@@ -121,6 +121,7 @@ namespace Unity.TinyCharacterController.Core
             return turn.TurnSpeed < 0
                 ? turn.YawAngle
                 : Mathf.LerpAngle(rotation.eulerAngles.y, turn.YawAngle, turn.TurnSpeed * deltaTime);
+            // オイラー角はただの数値だからそのまま線形補完ができる(姿勢制御では基本的にヨー角のみ考えるためジンバルロックを気にしなくていい)
         }
     }
 }

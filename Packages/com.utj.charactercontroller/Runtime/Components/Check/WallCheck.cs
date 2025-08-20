@@ -65,7 +65,7 @@ namespace Unity.TinyCharacterController.Check
         /// <summary>
         /// If there is contact, it returns True.
         /// </summary>
-        public bool IsContact { get; private set; }
+        public bool IsContact { get; private set; } // 今前方に壁があるか(transform)ではなく壁に接触しようとしているか(velocity)を判定するのがこのコンポーネント
 
         /// <summary>
         /// Returns normal vector of the contact surface. If there is no contact, it returns Vector3.Zero.
@@ -92,7 +92,7 @@ namespace Unity.TinyCharacterController.Check
             var preContact = IsContact;
             var direction = _brain.ControlVelocity.normalized;
 
-            IsContact = HitCheck(direction, out _normal, out _hitPoint, out _contactObject);
+            IsContact = HitCheck(direction, out _normal, out _hitPoint, out _contactObject); // あくまで運動方向に判定するから例えばその場でジャンプしても検出されない(ジャンプ後に張り付くような挙動イメージ)
             
             if (IsContact && !preContact )
             {

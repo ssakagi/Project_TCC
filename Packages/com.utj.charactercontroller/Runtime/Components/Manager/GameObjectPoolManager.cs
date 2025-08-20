@@ -33,7 +33,12 @@ namespace Unity.TinyCharacterController.Manager
         {
             // Check if there are objects belonging to the same scene and registered with the same prefab.
             var alreadyRegistered = Instance._components.Exists(c =>
-                c.PrefabID == pool.PrefabID && c.Scene == pool.Scene);
+                c.PrefabID == pool.PrefabID && c.Scene == pool.Scene); // シーンの一致を要求してるのはシーンをAdditiveに展開した場面を想定している？(同じオブジェクトを担当しててもシーンが違えばセーフって？)
+            // でも同じプールオブジェクトを担当するオブジェクトプールが展開された別のシーンに存在しててもそのオブジェクトはどちらかのシーンに属してるはずだからそんな状況は存在しないはず...
+            // もしかしてPooledGameObjectとは異なるIPooledGameObjectの実装として例えばUnity標準のプレハブ機能のID(アセットIDみたいな？)をPrefabIDとして扱うようなパターンをイメージしている？
+            
+            // ところでこれシングルトンとしてこのマネージャーがそのシーンのプールを"記憶"することでシーンが変わってもプールごとメモリに保持され、元のシーンに戻ったときに新しくプールが作られようとしていると拒絶する仕組みになってる？
+            // いやむしろインスタンスIDでプールオブジェクト(プレハブ)を区別してるせいで戻ってくるたびに別の対象とみなされてどんどんプール追加されない？？ <- 普通にOnDestroyでUnregister呼ばれてました...
 
             // If not registered, then register it.
             if (alreadyRegistered == false)

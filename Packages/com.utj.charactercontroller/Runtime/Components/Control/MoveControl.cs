@@ -31,7 +31,7 @@ namespace Unity.TinyCharacterController.Control
         /// </summary>
         [Header("Movement settings")]
         [SerializeField]
-        private float _moveSpeed = 4;
+        private float _moveSpeed = 4; // 初期値というより動的な_currenSpeedは入力があるとこの値に近づこうと努力する
         
         /// <summary>
         /// Rotation speed of the model when character priority is high
@@ -45,21 +45,21 @@ namespace Unity.TinyCharacterController.Control
         /// If this value is high, the character will stop quickly.
         /// </summary>
         [SerializeField]
-        private float _brakePower = 12;
+        private float _brakePower = 12; // 減速度.一般に負の加速度は減速ではなく負の加速を表す事情がありがちらしいのでこういう命名？いや単に加速度と値分けてるだけか...
 
         /// <summary>
         /// Acceleration.
         /// If this value is low, the character will accelerate slowly.
         /// </summary>
         [SerializeField]
-        private float _accelerator = 6;
+        private float _accelerator = 6; // 加速度だけど物理的なm/s^2というより線形補間用の/sな値？
 
         /// <summary>
         /// Movable slope.
         /// If the terrain is below this angle, move along the terrain.
         /// </summary>
         [SerializeField] 
-        private float _angle = 45;
+        private float _angle = 45; // そのまま_movableSlopeで良いのでは？
         
         /// <summary>
         /// Direction of movement.
@@ -67,7 +67,7 @@ namespace Unity.TinyCharacterController.Control
         /// the character's direction of movement is limited to the direction of the specified axis.
         /// </summary>
         [SerializeField]
-        private Vector3 _lockAxis = Vector3.zero;
+        private Vector3 _lockAxis = Vector3.zero; // Brainの大雑把な最終運動軸と独立にControl単位でも運動軸を持てるっぽい(あと固定方向が結構柔軟)
 
         /// <summary>
         /// Determines if MoveControl is used to move the character.
@@ -106,7 +106,7 @@ namespace Unity.TinyCharacterController.Control
         /// </summary>
         public float CurrentSpeed
         {
-            get =>  (_movePriority > 0 || _currentSpeed < _moveStopThreshold) ? _currentSpeed : 0;
+            get =>  (_movePriority > 0 || _currentSpeed < _moveStopThreshold) ? _currentSpeed : 0; // これ2個目の不等号あってる？というか何これ？(なお_movePriorityは比較的静的な値)
             set => _currentSpeed = value;
         }
         
@@ -218,7 +218,8 @@ namespace Unity.TinyCharacterController.Control
         /// Moves according to the stick input.
         /// </summary>
         /// <param name="leftStick">Direction of movement.</param>
-        public void Move(Vector2 leftStick)
+        public void Move(Vector2 leftStick) // APIを提供.動かすときはここに外から入力を繋ぐ(MoveVelocityやCurrentSpeedを直接変更しても基本的にはUpdateで上書きされたりして動かない)
+        // (_moveDirectionが生きてればCurrentSpeedを変更すれば動く可能性はあるが不自然だし減速するだけだから推奨されない)
         {
             _inputValue = leftStick;
             _hasInput = leftStick.sqrMagnitude > 0;
@@ -242,7 +243,7 @@ namespace Unity.TinyCharacterController.Control
         {
             if (_hasInput)
             {
-                _yawAngle = Vector3.SignedAngle(Vector3.forward, _moveDirection, Vector3.up);
+                _yawAngle = Vector3.SignedAngle(Vector3.forward, _moveDirection, Vector3.up); // 有効である場合回転の目標角度を運動方向に設定(ITurnは有効である場合にだけ計算しようという節がある？)
             }
         }
 
@@ -254,8 +255,11 @@ namespace Unity.TinyCharacterController.Control
 
         void IPriorityLifecycle<ITurn>.OnLoseHighestPriority() { }
 
-        int IPriority<ITurn>.Priority => IsMove || _isTurning ? TurnPriority : 0;
-        int IPriority<IMove>.Priority => _currentSpeed > _moveStopThreshold ? _movePriority : 0;
+        int IPriority<ITurn>.Priority => IsMove || _isTurning ? TurnPriority : 0; // _moveDirectionは入力がなくなっても最後の値が保持されるから速度的には止まったと見做せてもまだTurnしてるような状況で有効性が残る
+        // つまり回転停止の閾値が高ければ運動をやめても最後に向かおうとしてた方向に向こうと努力してくれる(有効である限りTurnManagerが計算してくれる)が低いと即座に止まる(慣性そのものというより運動の慣性とのラグ？)
+        int IPriority<IMove>.Priority => _currentSpeed > _moveStopThreshold ? _movePriority : 0; // 止まったと見做せる場合には優先度が0つまり無効なコンポーネントになるみたい
+        // (優先度を明示的に書き換えるパターンを想定してたけど十分減速したタイミングで他のIMoveの優先度が1以上だったら自動的に運動処理が切り替わるということがあり得る...？)
+        // (ただIMoveの実装としてはこれが止まるときは他のコンポーネントも止まりそうだし入力があるとまたこれが動き出すだろうから_movePriorityを定数にしてても変わらなそうに見えるなー)
         
         private void Awake()
         {
@@ -305,12 +309,12 @@ namespace Unity.TinyCharacterController.Control
                 var direction = new Vector3(_inputValue.x, 0, _inputValue.y);
 
                 // Determines direction of movement according to camera orientation
-                _moveDirection = cameraYawRotation * direction.normalized;
+                _moveDirection = cameraYawRotation * direction.normalized; // 入力をカメラから見た時の値として解釈するためワールド座標での方向から変換(直感的になる)
 
                 if (IsLockAxis)
                 {
                     var dot = Vector3.Dot(_moveDirection, _lockAxis);
-                    _moveDirection = _lockAxis * Mathf.Round( Mathf.Clamp(dot * 100, -1, 1)) ;
+                    _moveDirection = _lockAxis * Mathf.Round( Mathf.Clamp(dot * 100, -1, 1)) ; // これどういうこと？
                 }
 
                 _currentSpeed = Mathf.Lerp(_currentSpeed, _moveSpeed, _accelerator * deltaTime);
@@ -326,8 +330,8 @@ namespace Unity.TinyCharacterController.Control
 
             // Determines direction of movement according to ground information
             var normal = _hasGroundCheck && _groundCheck.IsOnGround ? _groundCheck.GroundSurfaceNormal : Vector3.up;
-            normal = Vector3.Angle(Vector3.up, normal) < _angle ? normal : Vector3.up;
-            Direction = Vector3.ProjectOnPlane(_moveDirection, normal);
+            normal = Vector3.Angle(Vector3.up, normal) < _angle ? normal : Vector3.up; // 勾配が急すぎるとキャンセル(勾配を無かったことに)してるけどこの処理でいいのか？
+            Direction = Vector3.ProjectOnPlane(_moveDirection, normal); // 坂道なら勾配方向に射影
 
             MoveVelocity = Direction * _currentSpeed;
             IsMove = _currentSpeed > _moveStopThreshold;

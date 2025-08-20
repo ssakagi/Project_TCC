@@ -195,8 +195,8 @@ namespace Unity.TinyCharacterController.Control
             // Calculate jump strength based on jump direction and jump force.
             // Vectors are for XZ axis only; use Gravity values for Y axis.
             var direction = JumpDirection.normalized;
-            _velocity = new Vector3(direction.x, 0, direction.z) * HeightToJumpPower;
-            _gravity.SetVelocity( new Vector3(0, direction.y, 0) * HeightToJumpPower );
+            _velocity = new Vector3(direction.x, 0, direction.z) * HeightToJumpPower; // IMoveとしての挙動は平面に限定される
+            _gravity.SetVelocity( new Vector3(0, direction.y, 0) * HeightToJumpPower ); // 基本はIMoveとしての挙動を持たせず重力(Effect)にだけ作用することを想定(がMovePriorityを操作してジャンプ時に硬直等も可能)
 
             // If the velocity is not zero, calculate the yaw angle
             if (_velocity != Vector3.zero)
@@ -255,7 +255,7 @@ namespace Unity.TinyCharacterController.Control
                 _readyTime += deltaTime;
 
             // Damping jump vectors
-            _velocity = _leaveTime == 0 ? Vector3.zero : Vector3.Lerp(_velocity, Vector3.zero, Drag * Time.deltaTime);
+            _velocity = _leaveTime == 0 ? Vector3.zero : Vector3.Lerp(_velocity, Vector3.zero, Drag * Time.deltaTime); // ジャンプ中の水平面方向の空気抵抗(IMoveとして有効時に関係)
             
             CalculateContactEnvironment();
             
