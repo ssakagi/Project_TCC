@@ -12,11 +12,11 @@ namespace Unity.SceneManagement
         [InitializeOnEnterPlayMode]
         private static void InitializeOnEnterPlayMode()
         {
-            Instance.Initialize();
+            Instance.Initialize(); // 最初の1回では初期化すべきManagerが登録されていない
         }
 #endif
         
-        public static SceneInitialization Instance { get; } = new();
+        public static SceneInitialization Instance { get; } = new(); // SceneLoaderManagerのシングルトンが生成されるタイミングで結果的に参照されるが実はそれより前にInitializeOnEnterPlayModeで参照される
         
         private readonly List<IInitializeOnEnterPlayMode> _initializes = new();
 

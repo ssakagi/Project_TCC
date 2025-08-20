@@ -63,7 +63,7 @@ namespace Unity.SceneManagement
         [RenamedFrom("Scene")]
         public Scene LoadedScene { get; private set; }
 
-        private ISceneLoaderManager Manager => SceneLoaderManager.Instance;
+        private ISceneLoaderManager Manager => SceneLoaderManager.Instance; // SceneLoaderクラスがインスタンス化(つまりアタッチ)しただけではSceneLoaderManagerは参照されない
 
 #if UNITY_EDITOR
 
@@ -74,9 +74,9 @@ namespace Unity.SceneManagement
         private void OnValidate()
         {
             if (_scene == null)
-                return;
+                return; // Noneにしても無名になるわけではない
 
-            _sceneName = _scene.editorAsset != null ? _scene.editorAsset.name : string.Empty;
+            _sceneName = _scene.editorAsset != null ? _scene.editorAsset.name : string.Empty; // 不正なシーンでなければオブジェクトの名前にシーン名をセット(AssetReference自体ではシーン名は参照できない)
             name = _sceneName;
         }
 
@@ -142,7 +142,9 @@ namespace Unity.SceneManagement
 
         private void Awake()
         {
-            Manager.Register(_sceneName, gameObject);
+            Manager.Register(_sceneName, gameObject); // ここで初めてシングルトンが生成される
+            // (たぶんPlaymodeインスタンスの方で生成される...サンプルではDomain Reloadがオフになってるからアセンブリがリロードされない限り保持される)
+            // ただ_sceneNameはランタイムではほぼ無名になってしまうはず...そもそもOwnerシステムはエディタ環境用に用意した仕組みだけどManagerの初期化を保証したいからこの処理残してる？
         }
 
         private void OnDestroy()

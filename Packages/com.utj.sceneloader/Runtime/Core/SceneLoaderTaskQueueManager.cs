@@ -63,10 +63,10 @@ namespace Unity.SceneManagement
             _actionQueue.Enqueue(action);
 
             if (_actionQueue.Count > 1)
-                _actionQueue.Clear();
+                _actionQueue.Clear(); // ProcessQueue(内部的に非同期ロードを呼び出すことを想定)を実行している間1つまでタスクをストックしておける(2つ目が来ると全てキャンセルされるっぽい？)
             
             if (_isQueueProcessing) 
-                return;
+                return; // 実行中は待機タスクの処理には移らない
             
             _isQueueProcessing = true;
             ProcessQueue();
@@ -90,7 +90,7 @@ namespace Unity.SceneManagement
             
             if (_actionQueue.Count > 0)
             {
-                _task = ProcessQueueNextFrame();
+                _task = ProcessQueueNextFrame(); // 待っていたタスクがあれば続けて実行(1フレーム遅らせるのは下に書いてある理由かららしいけどあまりピンときてない)
             }
             else
             {

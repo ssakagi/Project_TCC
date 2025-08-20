@@ -27,15 +27,15 @@ namespace  Unity.SceneManagement
         }
 
 #if UNITY_EDITOR
-        public new SceneAsset editorAsset
+        public new SceneAsset editorAsset // 元のAssetReferenceはランタイムでのパフォーマンスに特化しロードするまでシーン情報にアクセスできないから検証+キャッシュしてエディタ環境で参照できる仕組みに拡張
         {
             get
             {
                 if (CachedAsset != null || string.IsNullOrEmpty(AssetGUID))
-                    return CachedAsset as SceneAsset;
+                    return CachedAsset as SceneAsset; // AssetReferenceには元からCachedAssetというプロパティが備わっているが特に実装はなくこのように自前でロジックを追加して利用することが想定されている
 
                 var assetPath = AssetDatabase.GUIDToAssetPath(AssetGUID);
-                var main = AssetDatabase.LoadMainAssetAtPath(assetPath) as SceneAsset;
+                var main = AssetDatabase.LoadMainAssetAtPath(assetPath) as SceneAsset; // ちなみにSceneAssetクラスはシリアライズされたアセットデータ(.unityファイル)を指しScene構造体はランタイムでのシーンデータを表す
                 if (main != null)
                     CachedAsset = main;
                 return main;

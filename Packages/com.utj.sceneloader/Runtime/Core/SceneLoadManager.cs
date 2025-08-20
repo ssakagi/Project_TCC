@@ -50,8 +50,8 @@ namespace Unity.SceneManagement
                 throw new Exception($"{scene} already loaded.");
 
             
-            var opHandle = scene.LoadSceneAsync(LoadSceneMode.Additive, true, priority);
-            opHandle.Completed += sceneInstance =>
+            var opHandle = scene.LoadSceneAsync(LoadSceneMode.Additive, true, priority); // awaitなしでいわゆるfire-and-forgetパターンに近いが完了処理を登録して結果をケアしてるから厳密には違う
+            opHandle.Completed += sceneInstance => // opHandleが参照されてる間はロード結果が保持されているから後付けの完了処理でも問題ない(ただしアンロード時は引数が無効になるから注意)
             {
                 if (sceneInstance.Status != AsyncOperationStatus.Succeeded)
                 {

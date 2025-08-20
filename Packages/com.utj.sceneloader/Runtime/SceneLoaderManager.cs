@@ -71,11 +71,11 @@ namespace Unity.SceneManagement
 
             act.EnqueueAction(() =>
             {
-                onComplete += _=>act.ExecuteNextAction();
+                onComplete += _=>act.ExecuteNextAction(); // 待機タスクがあれば続けて実行するための完了処理を追加
 
                 // Returns false if the scene is already loaded or if loading fails.
                 var opHandle = _sceneLoad.Load(scene, priority, isActive );
-                _sceneHandle.Add(opHandle, scene, onComplete);
+                _sceneHandle.Add(opHandle, scene, onComplete); // 完了処理を適用(登録)
             });
         }
         
